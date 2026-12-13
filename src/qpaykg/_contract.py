@@ -7,7 +7,7 @@ from ._types import Checkout, QPayError, invalid_response
 
 _ORDER_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,119}")
 _AMOUNT = re.compile(r"(0|[1-9][0-9]{0,11})(?:\.([0-9]{1,2}))?")
-_CHECKOUT_URL = re.compile(r"https://builder\.qpay\.kg/c/[A-Za-z0-9_-]+")
+_CHECKOUT_PATH = re.compile(r"/c/[A-Za-z0-9_-]+", re.ASCII)
 _UTC = re.compile(
     r"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d+))?(?:Z|\+00:00)", re.ASCII
 )
@@ -59,7 +59,7 @@ def _utc_time(value: str) -> tuple[str, str] | None:
     return parts[1], (parts[2] or "").rstrip("0")
 
 
-def _valid_checkout(data: Any, order_id: str, terms: dict[str, str] | None) -> bool:
+def _valid_checkout(data: Any, order_id: str, terms: dict[str, str] | None, origin: str) -> bool:
     if not isinstance(data, dict) or data.keys() != _FIELDS:
         return False
     if (data["orderId"] != order_id or data["currency"] != "KGS"
@@ -68,7 +68,8 @@ def _valid_checkout(data: Any, order_id: str, terms: dict[str, str] | None) -> b
             or not isinstance(data["amount"], str)
             or _normalize_amount(data["amount"]) != data["amount"]
             or not isinstance(data["checkoutUrl"], str)
-            or not _CHECKOUT_URL.fullmatch(data["checkoutUrl"])):
+            or not data["checkoutUrl"].startswith(origin)
+            or not _CHECKOUT_PATH.fullmatch(data["checkoutUrl"][len(origin):])):
         return False
     if terms and any(data[key] != value for key, value in terms.items()):
         return False
@@ -93,7 +94,7 @@ def _unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 
 
 def parse_response(
-    body: bytes, status: int, order_id: str, terms: dict[str, str] | None
+    body: bytes, status: int, order_id: str, terms: dict[str, str] | None, origin: str
 ) -> Checkout:
     try:
         data = json.loads(body.decode("utf-8"), object_pairs_hook=_unique)
@@ -104,6 +105,6 @@ def parse_response(
                 or not _nonblank(data["error"])):
             raise invalid_response(status)
         raise QPayError("http", f"QPay HTTP {status}", status)
-    if not _valid_checkout(data, order_id, terms):
+    if not _valid_checkout(data, order_id, terms, origin):
         raise invalid_response(status)
     return cast(Checkout, data)

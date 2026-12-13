@@ -63,7 +63,7 @@ def _read(response: http.client.HTTPResponse) -> bytes:
 class QPayClient:
     """Synchronous client. The timeout is in seconds; each call uses one connection."""
 
-    __slots__ = ("_key", "_scheme", "_host", "_port", "_timeout")
+    __slots__ = ("_key", "_scheme", "_host", "_port", "_origin", "_timeout")
 
     def __init__(
         self, api_key: str | None = None, *, base_url: str | None = None, timeout: float = 10
@@ -78,6 +78,10 @@ class QPayClient:
                 or not 0 < timeout <= 2_147_483):
             raise QPayError("validation", "Invalid timeout")
         self._scheme, self._host, self._port = _origin(base_url)
+        host = f"[{self._host}]" if ":" in self._host else self._host
+        default_port = 443 if self._scheme == "https" else 80
+        port = f":{self._port}" if self._port is not None and self._port != default_port else ""
+        self._origin = f"{self._scheme}://{host}{port}"
         self._key = api_key
         self._timeout = timeout
 
@@ -128,4 +132,4 @@ class QPayClient:
             if isinstance(exc, QPayError):
                 raise
             raise QPayError("network", "QPay request failed", status) from None
-        return parse_response(raw, response.status, order_id, terms)
+        return parse_response(raw, response.status, order_id, terms, self._origin)

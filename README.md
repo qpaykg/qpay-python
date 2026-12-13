@@ -12,7 +12,7 @@
 mkdir qpay-python-demo && cd qpay-python-demo
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install 'qpaykg @ git+https://github.com/qpaykg/qpay-python.git@v1.0.0'
+python -m pip install 'qpaykg @ git+https://github.com/qpaykg/qpay-python.git@v1.0.1'
 ```
 
 Владелец выпускает и отзывает ключ в кабинете интеграций QPay. Введите его без эха в том же терминале (без трассировки команд). Для обычного запуска оставьте адрес по умолчанию:
@@ -118,7 +118,7 @@ current = client.get_checkout(first["orderId"])
 | `confirmed` | `{"id": …, "confirmedAt": …}` | Сверить и учесть единственную квитанцию. Время — ISO 8601 UTC. |
 | `expired` | `None` | Этот счёт больше не подтверждается. |
 
-Клиент принимает только HTTP 200 с JSON по контракту (до 64 КиБ), проверяет заказ, поля, даты, статус и квитанцию, а на PUT также сумму и описание. Ссылка даже в ответе локального сервера должна быть вида `https://builder.qpay.kg/c/<токен>`: один сегмент из латинских букв, цифр, `_` и `-`, без дополнительных параметров. Для аннотаций из `qpaykg` доступны `Checkout`, `ConfirmedCheckout`, `UnconfirmedCheckout`, `Receipt` и `QPayErrorKind`.
+Клиент принимает только HTTP 200 с JSON по контракту (до 64 КиБ), проверяет заказ, поля, даты, статус и квитанцию, а на PUT также сумму и описание. Ссылка должна начинаться с нормализованного адреса настроенного API, затем `/c/<токен>`: один сегмент из латинских букв, цифр, `_` и `-`, без дополнительных параметров. При локальном API это локальный адрес и порт; ссылка на production не принимается. Для аннотаций из `qpaykg` доступны `Checkout`, `ConfirmedCheckout`, `UnconfirmedCheckout`, `Receipt` и `QPayErrorKind`.
 
 ## Повтор после обрыва и сверка
 

@@ -50,6 +50,8 @@ class ClientTests(unittest.TestCase):
     def setUpClass(cls):
         cls.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         cls.url = f"http://127.0.0.1:{cls.server.server_port}"
+        PENDING["checkoutUrl"] = cls.url + "/c/fake_token-1"
+        CONFIRMED["checkoutUrl"] = PENDING["checkoutUrl"]
         cls.thread = threading.Thread(target=cls.server.serve_forever, args=(0.03,), daemon=True)
         cls.thread.start()
 
@@ -230,10 +232,13 @@ class ClientTests(unittest.TestCase):
                 self.client.create_checkout(ORDER, **TERMS)
 
     def test_invalid_checkout_urls(self):
-        urls = [None, "/c/test", "http://builder.qpay.kg/c/test", "https://user@builder.qpay.kg/c/test",
-                "https://builder.qpay.kg@evil.test/c/test", "https://builder.qpay.kg.evil.test/c/test",
-                "https://builder.qpay.kg:8443/c/test"]
-        urls += ["https://builder.qpay.kg" + path for path in (
+        self.assertEqual(self.client.get_checkout(ORDER)["checkoutUrl"], self.url + "/c/fake_token-1")
+        other_port = 1 if self.server.server_port != 1 else 2
+        urls = [None, "/c/test", "https://builder.qpay.kg/c/test",
+                f"http://127.0.0.1:{other_port}/c/test",
+                self.url.replace("http:", "https:") + "/c/test",
+                "https://user@builder.qpay.kg/c/test", "https://builder.qpay.kg@evil.test/c/test"]
+        urls += [self.url + path for path in (
             "/c/", "/x/test", "/c/.", "/x/../c/test", "/c/a/b", "/c/a%2fb", "/c/a?x", "/c/a#x",
             "/c/test\n", "/c/a\\b",
         )]
